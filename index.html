@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Request Hub</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Thai', Tahoma, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ---------- View System ---------- */
+        .view { display: none; }
+        .view.active { display: block; animation: fadeUp 0.3s ease; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ---------- Buttons ---------- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+        }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1.5px solid var(--border);
+        }
+        .btn-ghost:hover { background: var(--bg); color: var(--text); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-lg { padding: 14px 28px; font-size: 16px; border-radius: var(--radius); }
+        .btn-block { width: 100%; justify-content: center; }
+
+        /* ---------- Cards ---------- */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        /* ---------- Forms ---------- */
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .form-group .required { color: var(--danger); }
+        input[type="text"], input[type="password"], select, textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--surface);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+        }
+        textarea { resize: vertical; min-height: 110px; }
+
+        /* ---------- Badges ---------- */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .urgency-critical { background: #fee2e2; color: #991b1b; }
+        .urgency-high     { background: #ffedd5; color: #9a3412; }
+        .urgency-medium   { background: #fef9c3; color: #854d0e; }
+        .urgency-low      { background: #dcfce7; color: #166534; }
+
+        .status-pending     { background: #e0e7ff; color: #3730a3; }
+        .status-in-progress { background: #fef3c7; color: #92400e; }
+        .status-completed   { background: #d1fae5; color: #065f46; }
+        .status-cancelled   { background: #fee2e2; color: #991b1b; }
+
+        .badge-category { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+        /* ---------- Toast ---------- */
+        #toastContainer {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: var(--radius-sm);
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            animation: slideIn 0.3s ease;
+            max-width: 340px;
+        }
+        .toast-success { background: var(--success); }
+        .toast-error   { background: var(--danger); }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes slideOut { to { opacity: 0; transform: translateX(100%); } }
+
+        /* ---------- Modal ---------- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeUp 0.2s ease;
+        }
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal h3 { font-size: 20px; margin-bottom: 8px; }
+        .modal .modal-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+        /* ==============================
+           HOME VIEW
+        ============================== */
+        #view-home {
+            display: none;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 32px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        #view-home.active { display: flex; }
+        .home-logo { font-size: 52px; margin-bottom: 16px; }
+        .home-title { font-size: 38px; font-weight: 800; color: white; margin-bottom: 8px; text-align: center; }
+        .home-sub { font-size: 16px; color: rgba(255,255,255,0.82); margin-bottom: 52px; text-align: center; }
+
+        .role-grid {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .role-card {
+            background: rgba(255,255,255,0.96);
+            border-radius: 20px;
+            padding: 40px 36px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 270px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .role-card:hover { transform: translateY(-10px); box-shadow: 0 24px 48px rgba(0,0,0,0.25); }
+        .role-card .rc-icon { font-size: 60px; display: block; margin-bottom: 16px; }
+        .role-card h2 { font-size: 20px; color: var(--text); margin-bottom: 8px; }
+        .role-card p { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+
+        /* ==============================
+           MEMBER VIEW
+        ============================== */
+        .top-bar {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .top-bar h2 { font-size: 18px; }
+        .member-body {
+            max-width: 660px;
+            margin: 40px auto;
+            padding: 0 24px 60px;
+        }
+        .form-card { padding: 36px; }
+        .form-card-title { font-size: 22px; margin-bottom: 4px; }
+        .form-card-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; line-height: 1.5; }
+
+        /* ==============================
+           MANAGER VIEW
+        ============================== */
+        .manager-bar {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .manager-bar-left { display: flex; align-items: center; gap: 12px; }
+        .manager-bar h2 { font-size: 20px; }
+        .manager-bar-right { display: flex; gap: 8px; }
+        .manager-body { max-width: 1200px; margin: 0 auto; padding: 32px; }
+
+        /* Stats */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .stat-card {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .stat-icon {
+            font-size: 28px;
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .sc-total     .stat-icon { background: #ede9fe; }
+        .sc-pending   .stat-icon { background: #e0e7ff; }
+        .sc-prog      .stat-icon { background: #fef3c7; }
+        .sc-completed .stat-icon { background: #d1fae5; }
+        .sc-cancelled .stat-icon { background: #fee2e2; }
+        .stat-num {
+            font-size: 30px;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .search-wrap {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+        .search-wrap input { padding-left: 38px; }
+        .search-ico {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            white-space: nowrap;
+            align-self: center;
+            flex-shrink: 0;
+        }
+        .f-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            background: white;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .f-btn:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+        .f-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+        /* Request list */
+        .requests-list { display: grid; gap: 14px; }
+        .req-card { padding: 20px 24px; transition: box-shadow 0.2s; }
+        .req-card:hover { box-shadow: var(--shadow-md); }
+        .req-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .req-title { font-size: 16px; font-weight: 700; flex: 1; }
+        .req-badges { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+        .req-desc {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.65;
+            margin-bottom: 12px;
+        }
+        .status-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .s-btn {
+            padding: 5px 11px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            background: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .s-btn:hover:not(.current) { background: var(--bg); }
+        .s-btn-pending.current   { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+        .s-btn-inprog.current    { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .s-btn-completed.current { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+        .s-btn-cancelled.current { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .req-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .req-meta { display: flex; gap: 16px; font-size: 13px; color: var(--text-muted); }
+        .req-meta span { display: flex; align-items: center; gap: 4px; }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .delete-btn:hover { color: var(--danger); background: #fee2e2; }
+
+        /* Empty state */
+        .empty {
+            text-align: center;
+            padding: 80px 24px;
+            color: var(--text-muted);
+        }
+        .empty .empty-icon { font-size: 60px; margin-bottom: 16px; }
+        .empty h3 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+        .empty p { font-size: 14px; }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 800px) {
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+            .manager-body { padding: 16px; }
+        }
+        @media (max-width: 500px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .role-card { width: 100%; }
+            .home-title { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toastContainer"></div>
+
+<!-- ==================== HOME ==================== -->
+<div id="view-home" class="view active">
+    <div class="home-logo">📋</div>
+    <h1 class="home-title">Team Request Hub</h1>
+    <p class="home-sub">ระบบจัดการคำขอของทีม — เลือกบทบาทของคุณเพื่อเริ่มต้น</p>
+
+    <div class="role-grid">
+        <div class="role-card" onclick="showView('member')">
+            <span class="rc-icon">👤</span>
+            <h2>สมาชิกทีม</h2>
+            <p>ส่งคำขอใหม่ไปยังหัวหน้าและติดตามสถานะ</p>
+            <button class="btn btn-primary btn-lg btn-block">ส่ง Request</button>
+        </div>
+        <div class="role-card" onclick="openPinModal()">
+            <span class="rc-icon">👑</span>
+            <h2>หัวหน้าทีม</h2>
+            <p>ดูและจัดการคำขอทั้งหมด พร้อมอัปเดตสถานะ</p>
+            <button class="btn btn-primary btn-lg btn-block"
+                style="background: linear-gradient(135deg, #667eea, #764ba2); box-shadow: 0 4px 14px rgba(118,75,162,0.35);">
+                จัดการ Request
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MEMBER ==================== -->
+<div id="view-member" class="view">
+    <div class="top-bar">
+        <button class="btn btn-ghost" onclick="showView('home')">← กลับ</button>
+        <h2>📋 ส่งคำขอ</h2>
+    </div>
+    <div class="member-body">
+        <div class="card form-card">
+            <h2 class="form-card-title">แบบฟอร์มส่งคำขอ</h2>
+            <p class="form-card-sub">กรุณากรอกข้อมูลให้ครบถ้วน<br>หัวหน้าทีมจะได้รับคำขอและดำเนินการในเร็วๆ นี้</p>
+
+            <form id="reqForm" onsubmit="submitRequest(event)">
+                <div class="form-group">
+                    <label>👤 ชื่อผู้ส่ง <span class="required">*</span></label>
+                    <input type="text" id="f-name" placeholder="ชื่อ-นามสกุล" required maxlength="100">
+                </div>
+                <div class="form-group">
+                    <label>📝 หัวข้อคำขอ <span class="required">*</span></label>
+                    <input type="text" id="f-title" placeholder="ระบุหัวข้อคำขอของคุณ" required maxlength="200">
+                </div>
+                <div class="form-group">
+                    <label>📄 รายละเอียด <span class="required">*</span></label>
+                    <textarea id="f-desc" placeholder="อธิบายรายละเอียดคำขอให้ชัดเจน..." required maxlength="2000"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>📂 หมวดหมู่ <span class="required">*</span></label>
+                    <select id="f-category" required>
+                        <option value="">-- เลือกหมวดหมู่ --</option>
+                        <option value="document">📄 เอกสาร</option>
+                        <option value="it">💻 IT</option>
+                        <option value="finance">💰 การเงิน</option>
+                        <option value="leave">🏖️ ขอลา</option>
+                        <option value="training">📚 Training</option>
+                        <option value="other">📌 อื่นๆ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>⚡ ระดับความเร่งด่วน <span class="required">*</span></label>
+                    <select id="f-urgency" required>
+                        <option value="">-- เลือกระดับความเร่งด่วน --</option>
+                        <option value="critical">🔴 เร่งด่วนมาก — ต้องการทันที</option>
+                        <option value="high">🟠 สูง — ภายใน 1-2 วัน</option>
+                        <option value="medium">🟡 ปานกลาง — ภายในสัปดาห์นี้</option>
+                        <option value="low">🟢 ต่ำ — ไม่เร่งด่วน</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: 8px;">
+                    ✉️ ส่งคำขอ
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MANAGER ==================== -->
+<div id="view-manager" class="view">
+    <div class="manager-bar">
+        <div class="manager-bar-left">
+            <span style="font-size:24px">👑</span>
+            <h2>Dashboard — คำขอทั้งหมด</h2>
+        </div>
+        <div class="manager-bar-right">
+            <button class="btn btn-ghost" onclick="confirmClear()">🗑️ ลบทั้งหมด</button>
+            <button class="btn btn-ghost" onclick="showView('home')">← ออก</button>
+        </div>
+    </div>
+
+    <div class="manager-body">
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="card stat-card sc-total">
+                <div class="stat-icon">📋</div>
+                <div>
+                    <div class="stat-num" id="s-total">0</div>
+                    <div class="stat-label">ทั้งหมด</div>
+                </div>
+            </div>
+            <div class="card stat-card sc-pending">
+                <div class="stat-icon">⏳</div>
+                <div>
+                    <div class="stat-num" id="s-pending">0</div>
+                    <div class="stat-label">รอดำเนินการ</div>
+                </div>
+            </div>
+            <div class="card stat-card sc-prog">
+                <div class="stat-icon">⚙️</div>
+                <div>
+                    <div class="stat-num" id="s-prog">0</div>
+                    <div class="stat-label">กำลังดำเนินการ</div>
+                </div>
+            </div>
+            <div class="card stat-card sc-completed">
+                <div class="stat-icon">✅</div>
+                <div>
+                    <div class="stat-num" id="s-completed">0</div>
+                    <div class="stat-label">เสร็จเรียบร้อย</div>
+                </div>
+            </div>
+            <div class="card stat-card sc-cancelled">
+                <div class="stat-icon">❌</div>
+                <div>
+                    <div class="stat-num" id="s-cancelled">0</div>
+                    <div class="stat-label">ยกเลิก</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="search-wrap">
+                <span class="search-ico">🔍</span>
+                <input type="text" id="searchInput" placeholder="ค้นหาคำขอ..." oninput="render()">
+            </div>
+            <div class="filters">
+                <button class="f-btn active" data-f="all"          onclick="setFilter('all')">ทั้งหมด</button>
+                <button class="f-btn"        data-f="pending"      onclick="setFilter('pending')">⏳ รอดำเนินการ</button>
+                <button class="f-btn"        data-f="in-progress"  onclick="setFilter('in-progress')">⚙️ กำลังทำ</button>
+                <button class="f-btn"        data-f="completed"    onclick="setFilter('completed')">✅ เสร็จแล้ว</button>
+                <button class="f-btn"        data-f="cancelled"    onclick="setFilter('cancelled')">❌ ยกเลิก</button>
+            </div>
+        </div>
+        <div class="controls">
+            <span class="filter-label">📂 หมวดหมู่:</span>
+            <div class="filters">
+                <button class="f-btn active" data-c="all"       onclick="setCatFilter('all')">ทั้งหมด</button>
+                <button class="f-btn"        data-c="document"  onclick="setCatFilter('document')">📄 เอกสาร</button>
+                <button class="f-btn"        data-c="it"        onclick="setCatFilter('it')">💻 IT</button>
+                <button class="f-btn"        data-c="finance"   onclick="setCatFilter('finance')">💰 การเงิน</button>
+                <button class="f-btn"        data-c="leave"     onclick="setCatFilter('leave')">🏖️ ขอลา</button>
+                <button class="f-btn"        data-c="training"  onclick="setCatFilter('training')">📚 Training</button>
+                <button class="f-btn"        data-c="other"     onclick="setCatFilter('other')">📌 อื่นๆ</button>
+            </div>
+        </div>
+
+        <!-- List -->
+        <div class="requests-list" id="reqList"></div>
+    </div>
+</div>
+
+<!-- ==================== PIN MODAL ==================== -->
+<div class="modal-overlay" id="pinModal" style="display:none" onclick="bgClose(event,'pinModal')">
+    <div class="modal">
+        <h3>🔐 เข้าสู่ระบบหัวหน้าทีม</h3>
+        <p class="modal-sub">กรุณาใส่รหัสผ่านเพื่อเข้าสู่ Dashboard</p>
+        <div class="form-group" style="margin-bottom:0">
+            <label>รหัสผ่าน</label>
+            <input type="password" id="pinInput" placeholder="••••••"
+                onkeydown="if(event.key==='Enter')checkPin()">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('pinModal')">ยกเลิก</button>
+            <button class="btn btn-primary" onclick="checkPin()">เข้าสู่ระบบ</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== CONFIRM MODAL ==================== -->
+<div class="modal-overlay" id="confirmModal" style="display:none" onclick="bgClose(event,'confirmModal')">
+    <div class="modal">
+        <h3>⚠️ ยืนยันการลบ</h3>
+        <p class="modal-sub">คุณต้องการลบคำขอทั้งหมดหรือไม่?<br>การดำเนินการนี้ไม่สามารถยกเลิกได้</p>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('confirmModal')">ยกเลิก</button>
+            <button class="btn btn-danger" onclick="clearAll()">ลบทั้งหมด</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== DELETE ONE MODAL ==================== -->
+<div class="modal-overlay" id="delOneModal" style="display:none" onclick="bgClose(event,'delOneModal')">
+    <div class="modal">
+        <h3>🗑️ ลบคำขอนี้</h3>
+        <p class="modal-sub" id="delOneMsg">คุณต้องการลบคำขอนี้ใช่หรือไม่?</p>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal('delOneModal')">ยกเลิก</button>
+            <button class="btn btn-danger" onclick="deleteConfirmed()">ลบ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+'use strict';
+
+// ─── Config ───────────────────────────────────────────
+const PIN = '1234';
+const STORE_KEY = 'trh_requests';
+
+// ─── State ────────────────────────────────────────────
+let filter    = 'all';
+let filterCat = 'all';
+let pendingDeleteId = null;
+
+// ─── Storage ──────────────────────────────────────────
+function load() {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+    const needsMigration = raw.some(r => r.status === 'done');
+    if (needsMigration) {
+        const migrated = raw.map(r => r.status === 'done' ? { ...r, status: 'completed' } : r);
+        save(migrated);
+        return migrated;
+    }
+    return raw;
+}
+function save(data) { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+
+// ─── Views ────────────────────────────────────────────
+function showView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    if (name === 'manager') { render(); updateStats(); }
+}
+
+// ─── PIN Auth ─────────────────────────────────────────
+function openPinModal() {
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinModal').style.display = 'flex';
+    setTimeout(() => document.getElementById('pinInput').focus(), 80);
+}
+
+function checkPin() {
+    if (document.getElementById('pinInput').value === PIN) {
+        closeModal('pinModal');
+        showView('manager');
+    } else {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+        showToast('รหัสผ่านไม่ถูกต้อง', 'error');
+    }
+}
+
+// ─── Submit ───────────────────────────────────────────
+function submitRequest(e) {
+    e.preventDefault();
+    const req = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name:        document.getElementById('f-name').value.trim(),
+        title:       document.getElementById('f-title').value.trim(),
+        description: document.getElementById('f-desc').value.trim(),
+        category:    document.getElementById('f-category').value,
+        urgency:     document.getElementById('f-urgency').value,
+        status:      'pending',
+        createdAt:   new Date().toISOString()
+    };
+    const data = load();
+    data.unshift(req);
+    save(data);
+    document.getElementById('reqForm').reset();
+    showToast('✅ ส่งคำขอสำเร็จแล้ว! หัวหน้าจะตรวจสอบเร็วๆ นี้', 'success');
+}
+
+// ─── Render ───────────────────────────────────────────
+function render() {
+    const data  = load();
+    const query = (document.getElementById('searchInput')?.value || '').toLowerCase();
+
+    let list = data;
+    if (filter !== 'all')    list = list.filter(r => r.status === filter);
+    if (filterCat !== 'all') list = list.filter(r => (r.category || '') === filterCat);
+    if (query)               list = list.filter(r =>
+        r.name.toLowerCase().includes(query) ||
+        r.title.toLowerCase().includes(query) ||
+        r.description.toLowerCase().includes(query) ||
+        catLabel(r.category || '').toLowerCase().includes(query)
+    );
+
+    const el = document.getElementById('reqList');
+
+    if (!list.length) {
+        el.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">${query ? '🔍' : '📭'}</div>
+                <h3>${query ? 'ไม่พบคำขอที่ค้นหา' : 'ยังไม่มีคำขอในขณะนี้'}</h3>
+                <p>${query ? 'ลองค้นหาด้วยคำอื่น' : 'รอสมาชิกทีมส่งคำขอเข้ามา'}</p>
+            </div>`;
+        return;
+    }
+
+    el.innerHTML = list.map(r => `
+        <div class="card req-card">
+            <div class="req-top">
+                <div class="req-title">${esc(r.title)}</div>
+                <div class="req-badges">
+                    ${r.category ? `<span class="badge badge-category">${catLabel(r.category)}</span>` : ''}
+                    <span class="badge urgency-${r.urgency}">${urgLabel(r.urgency)}</span>
+                    <span class="badge status-${r.status}">${stLabel(r.status)}</span>
+                </div>
+            </div>
+            <div class="req-desc">${esc(r.description)}</div>
+            <div class="status-actions">
+                <button class="s-btn s-btn-pending ${r.status==='pending'?'current':''}"
+                        onclick="updateStatus('${r.id}','pending')">⏳ รอดำเนินการ</button>
+                <button class="s-btn s-btn-inprog ${r.status==='in-progress'?'current':''}"
+                        onclick="updateStatus('${r.id}','in-progress')">⚙️ กำลังทำ</button>
+                <button class="s-btn s-btn-completed ${r.status==='completed'?'current':''}"
+                        onclick="updateStatus('${r.id}','completed')">✅ เสร็จแล้ว</button>
+                <button class="s-btn s-btn-cancelled ${r.status==='cancelled'?'current':''}"
+                        onclick="updateStatus('${r.id}','cancelled')">❌ ยกเลิก</button>
+            </div>
+            <div class="req-bottom">
+                <div class="req-meta">
+                    <span>👤 ${esc(r.name)}</span>
+                    <span>🕐 ${fmtDate(r.createdAt)}</span>
+                </div>
+                <button class="delete-btn" title="ลบคำขอนี้" onclick="askDelete('${r.id}','${esc(r.title)}')">🗑️</button>
+            </div>
+        </div>`
+    ).join('');
+
+    updateStats();
+}
+
+// ─── Status update ────────────────────────────────────
+function updateStatus(id, status) {
+    const data = load();
+    const idx  = data.findIndex(r => r.id === id);
+    if (idx === -1) return;
+    data[idx].status = status;
+    data[idx].updatedAt = new Date().toISOString();
+    save(data);
+    render();
+
+    const names = { pending: 'รอดำเนินการ', 'in-progress': 'กำลังดำเนินการ', completed: 'เสร็จเรียบร้อย', cancelled: 'ยกเลิก' };
+    showToast(`อัปเดตเป็น "${names[status]}" สำเร็จ`, 'success');
+}
+
+// ─── Delete one ───────────────────────────────────────
+function askDelete(id, title) {
+    pendingDeleteId = id;
+    document.getElementById('delOneMsg').textContent = `ลบคำขอ "${title}" ใช่หรือไม่?`;
+    document.getElementById('delOneModal').style.display = 'flex';
+}
+
+function deleteConfirmed() {
+    if (!pendingDeleteId) return;
+    const data = load().filter(r => r.id !== pendingDeleteId);
+    save(data);
+    pendingDeleteId = null;
+    closeModal('delOneModal');
+    render();
+    showToast('ลบคำขอเรียบร้อยแล้ว', 'success');
+}
+
+// ─── Clear all ────────────────────────────────────────
+function confirmClear() { document.getElementById('confirmModal').style.display = 'flex'; }
+function clearAll() {
+    save([]);
+    closeModal('confirmModal');
+    render();
+    showToast('ลบคำขอทั้งหมดเรียบร้อยแล้ว', 'success');
+}
+
+// ─── Filter ───────────────────────────────────────────
+function setFilter(f) {
+    filter = f;
+    document.querySelectorAll('[data-f]').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+    render();
+}
+
+function setCatFilter(c) {
+    filterCat = c;
+    document.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('active', b.dataset.c === c));
+    render();
+}
+
+// ─── Stats ────────────────────────────────────────────
+function updateStats() {
+    const data = load();
+    document.getElementById('s-total').textContent     = data.length;
+    document.getElementById('s-pending').textContent   = data.filter(r => r.status === 'pending').length;
+    document.getElementById('s-prog').textContent      = data.filter(r => r.status === 'in-progress').length;
+    document.getElementById('s-completed').textContent = data.filter(r => r.status === 'completed').length;
+    document.getElementById('s-cancelled').textContent = data.filter(r => r.status === 'cancelled').length;
+}
+
+// ─── Modals ───────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function bgClose(e, id) { if (e.target === e.currentTarget) closeModal(id); }
+
+// ─── Toast ────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div');
+    t.className   = 'toast toast-' + type;
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(() => {
+        t.style.animation = 'slideOut 0.3s ease forwards';
+        setTimeout(() => t.remove(), 320);
+    }, 3200);
+}
+
+// ─── Helpers ──────────────────────────────────────────
+function esc(s) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(s));
+    return d.innerHTML;
+}
+
+function urgLabel(u) {
+    return { critical: '🔴 เร่งด่วนมาก', high: '🟠 สูง', medium: '🟡 ปานกลาง', low: '🟢 ต่ำ' }[u] || u;
+}
+
+function catLabel(c) {
+    return { document: '📄 เอกสาร', it: '💻 IT', finance: '💰 การเงิน', leave: '🏖️ ขอลา', training: '📚 Training', other: '📌 อื่นๆ' }[c] || c;
+}
+
+function stLabel(s) {
+    return { pending: '⏳ รอดำเนินการ', 'in-progress': '⚙️ กำลังดำเนินการ', completed: '✅ เสร็จเรียบร้อย', cancelled: '❌ ยกเลิก' }[s] || s;
+}
+
+function fmtDate(iso) {
+    return new Date(iso).toLocaleDateString('th-TH', {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    });
+}
+</script>
+</body>
+</html>
